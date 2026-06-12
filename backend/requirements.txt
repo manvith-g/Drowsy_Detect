@@ -1,0 +1,6 @@
+flask
+flask-cors
+opencv-python-headless<4.11
+numpy<2
+onnxruntime
+mediapipe==0.10.21
