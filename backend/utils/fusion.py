@@ -23,10 +23,10 @@ from datetime import datetime
 
 
 # ── Scoring parameters ───────────────────────────────────────────
-SCORE_EYE_CLOSED_ADD = 3.0
-SCORE_EYE_OPEN_SUB = 1.0
-SCORE_FACE_DROWSY_ADD = 2.0
-SCORE_FACE_ALERT_SUB = 0.5
+SCORE_EYE_CLOSED_ADD = 5.0
+SCORE_EYE_OPEN_SUB = 1.5
+SCORE_FACE_DROWSY_ADD = 3.0
+SCORE_FACE_ALERT_SUB = 1.0
 
 SCORE_MIN = 0.0
 SCORE_MAX = 100.0

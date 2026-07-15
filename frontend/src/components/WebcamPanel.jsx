@@ -23,58 +23,68 @@ function drawBoundingBoxes(canvas, video, result) {
   canvas.height = vh;
   ctx.clearRect(0, 0, vw, vh);
 
-  // Face bounding box
-  if (result.face_bbox) {
-    const { x, y, w, h } = result.face_bbox;
-    ctx.strokeStyle = "#06b6d4"; // cyan-500
-    ctx.lineWidth = 2;
+  // Mirror x-coordinates so boxes align with the CSS-flipped video
+  // The video has scaleX(-1) but the canvas does NOT, so we flip coords manually.
+  const mirrorX = (x) => vw - x;
+
+  // Helper: draw a mirrored bounding box + label
+  function drawBox({ x, y, w, h }, strokeColor, fillColor, label, labelFont, labelTextColor) {
+    const mx = mirrorX(x + w); // top-left in mirrored space
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = label === "Face" ? 2 : 1.5;
+    if (label !== "Face") ctx.setLineDash([4, 3]);
+    else ctx.setLineDash([]);
+    ctx.strokeRect(mx, y, w, h);
     ctx.setLineDash([]);
-    ctx.strokeRect(x, y, w, h);
 
     // Label
-    ctx.font = "bold 12px Inter, system-ui, sans-serif";
-    const label = "Face";
+    ctx.font = labelFont;
     const tm = ctx.measureText(label);
-    const lh = 18;
-    ctx.fillStyle = "rgba(6, 182, 212, 0.75)";
-    ctx.fillRect(x, y - lh - 2, tm.width + 10, lh);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(label, x + 5, y - 6);
+    const lh = label === "Face" ? 18 : 14;
+    const padX = label === "Face" ? 10 : 8;
+    const textOffsetY = label === "Face" ? -6 : -3;
+    const textOffsetX = label === "Face" ? 5 : 4;
+
+    ctx.fillStyle = fillColor;
+    ctx.fillRect(mx, y - lh - (label === "Face" ? 2 : 0), tm.width + padX, lh);
+    ctx.fillStyle = labelTextColor;
+    ctx.fillText(label, mx + textOffsetX, y + textOffsetY);
+  }
+
+  // Face bounding box
+  if (result.face_bbox) {
+    drawBox(
+      result.face_bbox,
+      "#06b6d4",
+      "rgba(6, 182, 212, 0.75)",
+      "Face",
+      "bold 12px Inter, system-ui, sans-serif",
+      "#fff"
+    );
   }
 
   // Left eye bounding box
   if (result.left_eye_bbox) {
-    const { x, y, w, h } = result.left_eye_bbox;
-    ctx.strokeStyle = "#facc15"; // yellow-400
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 3]);
-    ctx.strokeRect(x, y, w, h);
-    ctx.setLineDash([]);
-
-    // Label
-    ctx.font = "bold 10px Inter, system-ui, sans-serif";
-    ctx.fillStyle = "rgba(250, 204, 21, 0.75)";
-    const ltm = ctx.measureText("L Eye");
-    ctx.fillRect(x, y - 14, ltm.width + 8, 14);
-    ctx.fillStyle = "#000";
-    ctx.fillText("L Eye", x + 4, y - 3);
+    drawBox(
+      result.left_eye_bbox,
+      "#facc15",
+      "rgba(250, 204, 21, 0.75)",
+      "R Eye",
+      "bold 10px Inter, system-ui, sans-serif",
+      "#000"
+    );
   }
 
   // Right eye bounding box
   if (result.right_eye_bbox) {
-    const { x, y, w, h } = result.right_eye_bbox;
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 3]);
-    ctx.strokeRect(x, y, w, h);
-    ctx.setLineDash([]);
-
-    ctx.font = "bold 10px Inter, system-ui, sans-serif";
-    ctx.fillStyle = "rgba(250, 204, 21, 0.75)";
-    const rtm = ctx.measureText("R Eye");
-    ctx.fillRect(x, y - 14, rtm.width + 8, 14);
-    ctx.fillStyle = "#000";
-    ctx.fillText("R Eye", x + 4, y - 3);
+    drawBox(
+      result.right_eye_bbox,
+      "#facc15",
+      "rgba(250, 204, 21, 0.75)",
+      "L Eye",
+      "bold 10px Inter, system-ui, sans-serif",
+      "#000"
+    );
   }
 }
 
@@ -139,7 +149,6 @@ export default function WebcamPanel({
         <canvas
           ref={overlayRef}
           className="absolute inset-0 w-full h-full pointer-events-none"
-          style={{ transform: "scaleX(-1)" }}
         />
 
         {/* Hidden canvas for frame capture */}

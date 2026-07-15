@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { predict, checkHealth, resetSession } from "../utils/api";
-import { playAlertBeep, playWarningBeep } from "../utils/beep";
+import { playAlertBeep, playWarningBeep, playDoubleWarningBeep } from "../utils/beep";
 
 const CAPTURE_INTERVAL_MS = 500;
 const SCORE_HISTORY_SIZE = 60; // ~30 seconds of data at 500ms intervals
@@ -29,9 +29,10 @@ export function useDetection(captureFrame, isActive) {
   const [fps, setFps] = useState(0);
 
   const intervalRef = useRef(null);
-  const lastBeepRef = useRef(null);
   const frameTimesRef = useRef([]);
   const prevStatusRef = useRef(null);
+  const soundIntervalRef = useRef(null);
+  const tiredBeepFiredRef = useRef(false);
 
   // ── Health check on mount ───────────────────────────────────
   useEffect(() => {
@@ -117,18 +118,7 @@ export function useDetection(captureFrame, isActive) {
         });
       }
 
-      // Severity-based beep logic
-      if (data.beep) {
-        const now2 = Date.now();
-        if (!lastBeepRef.current || now2 - lastBeepRef.current > 2000) {
-          if (data.alert_severity === "CRITICAL") {
-            playAlertBeep();
-          } else {
-            playWarningBeep();
-          }
-          lastBeepRef.current = now2;
-        }
-      }
+      // Sound is handled by the state-driven useEffect below
     } catch (err) {
       setIsLoading(false);
       setError(err.message || "Prediction failed");
@@ -162,6 +152,64 @@ export function useDetection(captureFrame, isActive) {
     };
   }, [isActive, backendConnected, runPrediction]);
 
+  // ── State-driven sound logic ─────────────────────────────────
+  useEffect(() => {
+    const currentStatus = result?.status;
+
+    // Clear any existing sound interval when state changes
+    if (soundIntervalRef.current) {
+      clearInterval(soundIntervalRef.current);
+      soundIntervalRef.current = null;
+    }
+
+    // Reset tired-beep flag when leaving TIRED
+    if (currentStatus !== "TIRED") {
+      tiredBeepFiredRef.current = false;
+    }
+
+    if (!isActive || !currentStatus) return;
+
+    switch (currentStatus) {
+      case "AWAKE":
+        // No sound
+        break;
+
+      case "TIRED":
+        // Single soft beep once on entry
+        if (!tiredBeepFiredRef.current) {
+          playWarningBeep();
+          tiredBeepFiredRef.current = true;
+        }
+        break;
+
+      case "SLEEPY":
+        // Double warning beep immediately, then every 4 seconds
+        playDoubleWarningBeep();
+        soundIntervalRef.current = setInterval(() => {
+          playDoubleWarningBeep();
+        }, 4000);
+        break;
+
+      case "DROWSINESS ALERT":
+        // Critical alarm immediately, then every 1 second
+        playAlertBeep();
+        soundIntervalRef.current = setInterval(() => {
+          playAlertBeep();
+        }, 1000);
+        break;
+
+      default:
+        break;
+    }
+
+    return () => {
+      if (soundIntervalRef.current) {
+        clearInterval(soundIntervalRef.current);
+        soundIntervalRef.current = null;
+      }
+    };
+  }, [result?.status, isActive]);
+
   // ── Reset handler ───────────────────────────────────────────
   const reset = useCallback(async () => {
     try {
@@ -171,6 +219,11 @@ export function useDetection(captureFrame, isActive) {
       setEventLog([]);
       frameTimesRef.current = [];
       prevStatusRef.current = null;
+      tiredBeepFiredRef.current = false;
+      if (soundIntervalRef.current) {
+        clearInterval(soundIntervalRef.current);
+        soundIntervalRef.current = null;
+      }
       setFps(0);
     } catch (err) {
       setError("Failed to reset session");

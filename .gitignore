@@ -1,5 +1,18 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
 .env
+
+# IDE
 .vscode/
+
+# Node
+node_modules/
+
+# Debug images
+backend/debug/
+backend/eye_debug.png
+backend/left_eye_crop_sent.png
+backend/right_eye_crop_sent.png
+eye_debug.png

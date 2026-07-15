@@ -68,3 +68,12 @@ export function playAlertBeep() {
 export function playWarningBeep() {
   playBeep(660, 0.2, 0.35);
 }
+
+/**
+ * Play a double warning beep for SLEEPY state.
+ * Two short tones in quick succession.
+ */
+export function playDoubleWarningBeep() {
+  playBeep(660, 0.15, 0.4);
+  setTimeout(() => playBeep(660, 0.15, 0.4), 220);
+}

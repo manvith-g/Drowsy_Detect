@@ -42,7 +42,7 @@ EYE_MODEL = os.environ.get(
 )
 
 # Debug mode: save crops every N frames
-DEBUG_ENABLED = True
+DEBUG_ENABLED = False
 DEBUG_SAVE_EVERY_N = 50
 DEBUG_DIR = os.path.join(os.path.dirname(__file__), "debug")
 
