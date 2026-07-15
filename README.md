@@ -4,14 +4,6 @@ A real-time drowsiness detection system that uses **deep learning** and **comput
 
 ---
 
-## 📸 Screenshots
-
-> _Take a screenshot of your running app and replace the path below._
-
-<!-- ![DrowsiGuard Dashboard](screenshots/dashboard.png) -->
-
----
-
 ## ✨ Features
 
 - **Real-time webcam analysis** — captures frames, detects face & eyes, and classifies drowsiness
